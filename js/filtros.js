@@ -126,15 +126,33 @@
       : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
   }
 
-  /* ---------- KPIs ---------- */
+  /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */
   function kpis(t) {
     const [n1, n2] = S.nomes;
-    const set = (i, h, v, s) => { $("#kH" + i).textContent = h; $("#kV" + i).textContent = v; $("#kS" + i).innerHTML = s; };
-    set(1, "Venda " + n1, fmtBRL(t.v1), fmtNum(t.q1) + " un");
-    const dif = t.dp == null ? "" : ` · <b class="${t.dp >= 0 ? "var-pos" : "var-neg"}">${t.dp >= 0 ? "▲" : "▼"} ${pc(Math.abs(t.dp)).replace("+", "")} vs ${esc(n1)}</b>`;
-    set(2, "Venda " + n2, fmtBRL(t.v2), fmtNum(t.q2) + " un" + dif);
-    set(3, "Avaria " + n2, fmtBRL(t.va2), `${fmtNum(t.qa2)} un · ${esc(n1)}: ${fmtBRL(t.va1)}`);
-    set(4, "Avaria / venda " + n2, pf(t.pa2), `${esc(n1)}: ${pf(t.pa1)}`);
+    const card = (cls, titulo, a, b, fmt, ruim, pp) => {
+      let msg = "sem base no período 1", cor = "";
+      if (a != null && b != null && (pp || a > 0)) {
+        const d = pp ? b - a : ((b - a) / a) * 100;
+        if (Math.abs(d) < 0.005) msg = "igual ao período 1";
+        else {
+          const txt = Math.abs(d).toFixed(pp ? 2 : 1).replace(".", ",") + (pp ? " p.p." : "%");
+          msg = `${d > 0 ? "▲" : "▼"} ${txt} ${d > 0 ? "a mais" : "a menos"} que o período 1`;
+          cor = (d > 0) === ruim ? "var-neg" : "var-pos";
+        }
+      }
+      return `<div class="kpi ${cls}"><h3>${titulo}</h3>
+        <div class="kp p1"><span>${esc(n1)}</span><b>${fmt(a)}</b></div>
+        <div class="kp p2"><span>${esc(n2)}</span><b>${fmt(b)}</b></div>
+        <small class="dif ${cor}">${msg}</small></div>`;
+    };
+    const un = (v) => fmtNum(v) + " un";
+    $("#kpis").innerHTML = [
+      card("kpi-green", "Venda em R$", t.v1, t.v2, fmtBRL, false),
+      card("kpi-green", "Venda em quantidade", t.q1, t.q2, un, false),
+      card("kpi-red", "Avaria em R$", t.va1, t.va2, fmtBRL, true),
+      card("kpi-red", "Avaria em quantidade", t.qa1, t.qa2, un, true),
+      card("kpi-orange", "Avaria sobre a venda", t.pa1, t.pa2, pf, true, true)
+    ].join("");
   }
 
   /* ---------- gráfico ---------- */

@@ -97,3 +97,12 @@ tfoot td{position:sticky; bottom:0; background:#eef3ec; font-weight:700; border-
 .erro{background:#fee2e2; color:#991b1b; padding:14px; border-radius:10px; margin-bottom:16px; font-weight:600;}
 .erro p{margin-bottom:10px;}
 .hidden{display:none !important;}
+
+.kpis{grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));}
+.kpi .kp{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:6px 0; border-bottom:1px solid var(--line);}
+.kpi .kp span{font-size:12px; color:var(--muted);}
+.kpi .kp span::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px;}
+.kpi .kp.p1 span::before{background:var(--blue);}
+.kpi .kp.p2 span::before{background:#16a34a;}
+.kpi .kp b{font-size:19px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.kpi .dif{display:block; margin-top:8px; font-size:13px; font-weight:700;}
