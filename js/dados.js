@@ -66,10 +66,16 @@
     return s.replace(/\.0+$/, "").toUpperCase();
   }
 
+  // lucro em R$: coluna "Lucratividade Valor"; se faltar, usa "MARGEM" (%) × valor
+  const lucroDe = (r, valor) => {
+    const lv = g(r, "LUCRATIVIDADE VALOR"), mg = g(r, "MARGEM");
+    return lv !== "" ? num(lv) : mg !== "" ? valor * num(mg) / 100 : null;
+  };
+
   const base = (origem, ano, r, cod, desc, qtd, valor) => ({
     origem, ano, data: parseDate(g(r, "DATA", "DIA")),
     codigo: codigo(cod), descricao: String(desc).trim(),
-    quantidade: num(qtd), valor: num(valor),
+    quantidade: num(qtd), valor: num(valor), lucro: lucroDe(r, num(valor)),
     categoria: SCAT, grupo: SCAT, subgrupo: SCAT
   });
 
@@ -95,8 +101,7 @@
         desc: String(b["DESC"] || "").trim(),
         categoria: norm(b["CATEGORIA"]) || SCAT,
         grupo: norm(b["GRUPO"]) || SCAT,
-        subgrupo: norm(b["SUBGRUPO"]) || SCAT,
-        custo: num(b["CUSTO"]) > 0 ? num(b["CUSTO"]) : null   // custo unitário
+        subgrupo: norm(b["SUBGRUPO"]) || SCAT
       };
     });
     ["venda25", "venda26", "avaria"].forEach(k => D[k].forEach(r => {
@@ -105,7 +110,6 @@
         r.categoria = b.categoria; r.grupo = b.grupo; r.subgrupo = b.subgrupo;
         if (!r.descricao) r.descricao = b.desc;
       }
-      r.custoUn = b ? b.custo : null;
       // "SEM CADASTRO" não vira um produto só: separa pela descrição
       r.pkey = r.codigo === SC ? SC + "|" + r.descricao : r.codigo;
       r.plabel = (r.codigo === SC ? SC : r.codigo) + (r.descricao ? " — " + r.descricao : "");

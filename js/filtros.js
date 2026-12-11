@@ -44,8 +44,8 @@
   function somar(o, r) {
     const p = r.origem === "avaria" ? "a" : "";
     o["q" + p + r.slot] += r.quantidade; o["v" + p + r.slot] += r.valor;
-    // lucratividade = venda − (qtd × custo), só nas vendas com custo cadastrado
-    if (!p && r.custoUn != null) { o["vc" + r.slot] += r.valor; o["ct" + r.slot] += r.quantidade * r.custoUn; }
+    // lucratividade vem da planilha (só nas vendas que têm esse dado); ct = custo implícito = venda − lucro
+    if (!p && r.lucro != null) { o["vc" + r.slot] += r.valor; o["ct" + r.slot] += r.valor - r.lucro; }
   }
   function met(o) {
     o.dv = o.v2 - o.v1;
@@ -140,7 +140,7 @@
     $("#periodo").textContent = S.modo === "periodo"
       ? `Comparando ${S.nomes[0]} com ${S.nomes[1]}, dia 1 × dia 1 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`
       : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
-    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade = venda − qtd × custo; ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem custo na BASE e fica fora desse cálculo.`;
+    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade e margem vêm da planilha; ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem lucratividade informada (ex.: 2025) e fica fora desse cálculo.`;
   }
 
   /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */
