@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Plantas — Venda × Avaria</title>
-<link rel="stylesheet" href="style.css?v=6" />
+<link rel="stylesheet" href="style.css?v=8" />
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-<script src="js/utils.js?v=6" defer></script>
-<script src="js/dados.js?v=6" defer></script>
-<script src="js/filtros.js?v=6" defer></script>
-<script src="js/export.js?v=6" defer></script>
+<script src="js/utils.js?v=8" defer></script>
+<script src="js/dados.js?v=8" defer></script>
+<script src="js/filtros.js?v=8" defer></script>
+<script src="js/export.js?v=8" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -32,9 +32,9 @@
   <div class="filter f-ano"><label for="fAlinha">Comparar 2025 com</label>
     <select id="fAlinha"><option value="data">A mesma data</option><option value="semana">O mesmo dia da semana</option></select></div>
   <label class="check f-ano"><input id="fComum" type="checkbox" checked /> Só dias já vendidos em 2026</label>
-  <div class="filter"><label for="fCategoria">Categoria</label><select id="fCategoria"></select></div>
-  <div class="filter"><label for="fGrupo">Grupo</label><select id="fGrupo"></select></div>
-  <div class="filter"><label for="fSubgrupo">Subgrupo</label><select id="fSubgrupo"></select></div>
+  <div class="filter ms" data-ms="categoria"><label>Categoria</label><details><summary>Todas</summary><div class="ms-pop"><button type="button" class="btn btn-gray ms-clear">Marcar todos</button><div class="ms-list"></div></div></details></div>
+  <div class="filter ms" data-ms="grupo"><label>Grupo</label><details><summary>Todos</summary><div class="ms-pop"><button type="button" class="btn btn-gray ms-clear">Marcar todos</button><div class="ms-list"></div></div></details></div>
+  <div class="filter ms" data-ms="subgrupo"><label>Subgrupo</label><details><summary>Todos</summary><div class="ms-pop"><button type="button" class="btn btn-gray ms-clear">Marcar todos</button><div class="ms-list"></div></div></details></div>
   <div class="filter"><label for="fBusca">Produto</label><input id="fBusca" type="text" placeholder="Nome ou código" /></div>
   <button id="btnLimpar" class="btn btn-gray">Limpar filtros</button>
 </section>

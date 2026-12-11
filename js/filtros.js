@@ -23,6 +23,9 @@
   const pc = (v) => (v > 0 ? "+" : "") + v.toFixed(1).replace(".", ",") + "%";
   const pf = (v) => v == null ? "—" : v.toFixed(2).replace(".", ",") + "%";
 
+  S.sel = { categoria: new Set(), grupo: new Set(), subgrupo: new Set() };
+  const ROTULO = { categoria: "Todas", grupo: "Todos", subgrupo: "Todos" };
+  const PADRAO = ["BUQUE", "FLORES", "PLANTAS", "ROSAS"];   // marcados por padrão
   let off = 0, todas = [], lim = null, atual = [], total = null;
   const charts = {}, abertos = new Set();
 
@@ -37,16 +40,21 @@
   };
 
   /* ---------- agregação ---------- */
-  const novo = (k, label) => ({ k, label, q1: 0, v1: 0, q2: 0, v2: 0, qa1: 0, va1: 0, qa2: 0, va2: 0, rows: [] });
+  const novo = (k, label) => ({ k, label, q1: 0, v1: 0, q2: 0, v2: 0, qa1: 0, va1: 0, qa2: 0, va2: 0, vc1: 0, ct1: 0, vc2: 0, ct2: 0, rows: [] });
   function somar(o, r) {
     const p = r.origem === "avaria" ? "a" : "";
     o["q" + p + r.slot] += r.quantidade; o["v" + p + r.slot] += r.valor;
+    // lucratividade = venda − (qtd × custo), só nas vendas com custo cadastrado
+    if (!p && r.custoUn != null) { o["vc" + r.slot] += r.valor; o["ct" + r.slot] += r.quantidade * r.custoUn; }
   }
   function met(o) {
     o.dv = o.v2 - o.v1;
     o.dp = o.v1 > 0 ? (o.dv / o.v1) * 100 : null;
     o.pa1 = o.v1 > 0 ? (o.va1 / o.v1) * 100 : null;
     o.pa2 = o.v2 > 0 ? (o.va2 / o.v2) * 100 : null;
+    o.l1 = o.vc1 - o.ct1; o.l2 = o.vc2 - o.ct2;
+    o.m1 = o.vc1 > 0 ? (o.l1 / o.vc1) * 100 : null;
+    o.m2 = o.vc2 > 0 ? (o.l2 / o.vc2) * 100 : null;
     return o;
   }
   function agrupar(rows, dim) {
@@ -91,6 +99,14 @@
     el.value = lista.includes(cur) ? cur : "todos";
     return el.value;
   }
+  function renderMs(k, lista) {
+    const set = S.sel[k], box = $(`[data-ms="${k}"]`), ul = box.querySelector(".ms-list");
+    [...set].forEach(v => { if (!lista.includes(v)) set.delete(v); });
+    const top = ul.scrollTop;
+    box.querySelector("summary").textContent = !set.size ? ROTULO[k] : set.size <= 2 ? [...set].join(", ") : set.size + " selecionados";
+    ul.innerHTML = lista.map(v => `<label><input type="checkbox" value="${esc(v)}"${set.has(v) ? " checked" : ""}> ${esc(v)}</label>`).join("");
+    ul.scrollTop = top;
+  }
   const uniq = (rows, c) => [...new Set(rows.map(r => r[c]))].sort();
 
   function lerFiltros() {
@@ -98,19 +114,18 @@
     S.metrica = $("#metrica").value; S.busca = norm($("#fBusca").value);
     $$(".f-per").forEach(e => e.classList.toggle("hidden", S.modo !== "periodo"));
     $$(".f-ano").forEach(e => e.classList.toggle("hidden", S.modo !== "ano"));
-    S.categoria = fill("#fCategoria", uniq(todas, "categoria"), $("#fCategoria").value, "Todas");
-    const a = todas.filter(r => S.categoria === "todos" || r.categoria === S.categoria);
-    S.grupo = fill("#fGrupo", uniq(a, "grupo"), $("#fGrupo").value, "Todos");
-    const b = a.filter(r => S.grupo === "todos" || r.grupo === S.grupo);
-    S.subgrupo = fill("#fSubgrupo", uniq(b, "subgrupo"), $("#fSubgrupo").value, "Todos");
+    renderMs("categoria", uniq(todas, "categoria"));
+    const a = todas.filter(r => !S.sel.categoria.size || S.sel.categoria.has(r.categoria));
+    renderMs("grupo", uniq(a, "grupo"));
+    const b = a.filter(r => !S.sel.grupo.size || S.sel.grupo.has(r.grupo));
+    renderMs("subgrupo", uniq(b, "subgrupo"));
   }
 
   function passa(r) {
     if (!r.slot) return false;
     if (S.modo === "ano" && S.comum && lim && (r.ref < lim[0] || r.ref > lim[1])) return false;
-    if (S.categoria !== "todos" && r.categoria !== S.categoria) return false;
-    if (S.grupo !== "todos" && r.grupo !== S.grupo) return false;
-    if (S.subgrupo !== "todos" && r.subgrupo !== S.subgrupo) return false;
+    const ok = (k, v) => !S.sel[k].size || S.sel[k].has(v);
+    if (!ok("categoria", r.categoria) || !ok("grupo", r.grupo) || !ok("subgrupo", r.subgrupo)) return false;
     return !S.busca || norm(r.plabel).includes(S.busca);
   }
 
@@ -121,9 +136,11 @@
     kpis(total); grafico(atual);
     Object.keys(TB).forEach(id => renderTb(id));
     const dias = new Set(atual.map(r => ymd(r.ref))).size;
+    const vt = total.v1 + total.v2, sem = vt - total.vc1 - total.vc2;
     $("#periodo").textContent = S.modo === "periodo"
       ? `Comparando ${S.nomes[0]} com ${S.nomes[1]}, dia 1 × dia 1 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`
       : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
+    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade = venda − qtd × custo; ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem custo na BASE e fica fora desse cálculo.`;
   }
 
   /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */
@@ -151,7 +168,9 @@
       card("kpi-green", "Venda em quantidade", t.q1, t.q2, un, false),
       card("kpi-red", "Avaria em R$", t.va1, t.va2, fmtBRL, true),
       card("kpi-red", "Avaria em quantidade", t.qa1, t.qa2, un, true),
-      card("kpi-orange", "Avaria sobre a venda", t.pa1, t.pa2, pf, true, true)
+      card("kpi-orange", "Avaria sobre a venda", t.pa1, t.pa2, pf, true, true),
+      card("kpi-purple", "Lucratividade em R$", t.l1, t.l2, fmtBRL, false),
+      card("kpi-purple", "Margem", t.m1, t.m2, pf, false, true)
     ].join("");
   }
 
@@ -205,7 +224,9 @@
       th("dv", "Dif. R$", "num") + th("dp", "Dif. %", "num") +
       th("qa1", "Qtd avaria " + n1, "num gav") + th("va1", "R$ avaria " + n1, "num gav") +
       th("qa2", "Qtd avaria " + n2, "num gav") + th("va2", "R$ avaria " + n2, "num gav") +
-      th("pa1", "Avaria/venda " + n1, "num gav") + th("pa2", "Avaria/venda " + n2, "num gav") + "</tr>";
+      th("pa1", "Avaria/venda " + n1, "num gav") + th("pa2", "Avaria/venda " + n2, "num gav") +
+      th("l1", "Lucratividade R$ " + n1, "num glu") + th("m1", "Margem " + n1, "num glu") +
+      th("l2", "Lucratividade R$ " + n2, "num glu") + th("m2", "Margem " + n2, "num glu") + "</tr>";
   }
 
   const zero = (v, fn) => v ? fn(v) : '<span class="zero">–</span>';
@@ -219,7 +240,8 @@
       ${n(o.q1)}${b(o.v1)}${n(o.q2)}${b(o.v2)}
       <td class="num ${cv}">${o.dv ? fmtBRL(o.dv) : "–"}</td><td class="num ${cv}">${dp}</td>
       ${n(o.qa1)}${b(o.va1)}${n(o.qa2)}${b(o.va2)}
-      <td class="num">${badge(o.pa1)}</td><td class="num">${badge(o.pa2)}</td></tr>`;
+      <td class="num">${badge(o.pa1)}</td><td class="num">${badge(o.pa2)}</td>
+      ${b(o.l1)}<td class="num">${pf(o.m1)}</td>${b(o.l2)}<td class="num">${pf(o.m2)}</td></tr>`;
   }
   function ordenar(arr, dim, sort) {
     const { k, dir } = sort;
@@ -248,14 +270,28 @@
   /* ---------- eventos ---------- */
   function padrao() {
     $("#fModo").value = "periodo"; $("#fAlinha").value = "data"; $("#fComum").checked = true; $("#fBusca").value = "";
-    ["fCategoria", "fGrupo", "fSubgrupo"].forEach(i => $("#" + i).value = "todos");
-    $("#fPaIni").value = "2026-10-10"; $("#fPaFim").value = "2026-11-09";
-    $("#fPbIni").value = "2026-11-10"; $("#fPbFim").value = "2026-12-09";
+    $("#fPaIni").value = "2025-10-10"; $("#fPaFim").value = "2025-11-09";
+    $("#fPbIni").value = "2026-10-10"; $("#fPbFim").value = "2026-11-09";
+    Object.values(S.sel).forEach(x => x.clear());
+    const sg = uniq(todas, "subgrupo").filter(v => PADRAO.includes(v));
+    (sg.length ? sg : uniq(todas, "grupo").filter(v => PADRAO.includes(v)))
+      .forEach(v => S.sel[sg.length ? "subgrupo" : "grupo"].add(v));
   }
   function ligar() {
-    ["#fModo", "#fAlinha", "#fComum", "#fCategoria", "#fGrupo", "#fSubgrupo", "#metrica",
+    ["#fModo", "#fAlinha", "#fComum", "#metrica",
      "#fPaIni", "#fPaFim", "#fPbIni", "#fPbFim"].forEach(s => $(s).addEventListener("change", aplicar));
     let t; $("#fBusca").addEventListener("input", () => { clearTimeout(t); t = setTimeout(aplicar, 200); });
+    $(".filters").addEventListener("change", e => {
+      const t = e.target; if (!t.matches(".ms-list input")) return;
+      const k = t.closest("[data-ms]").dataset.ms;
+      t.checked ? S.sel[k].add(t.value) : S.sel[k].delete(t.value);
+      aplicar();
+    });
+    $(".filters").addEventListener("click", e => {
+      const b = e.target.closest(".ms-clear"); if (!b) return;
+      S.sel[b.closest("[data-ms]").dataset.ms].clear(); aplicar();
+    });
+    document.addEventListener("click", e => $$(".ms details[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     $("#btnLimpar").addEventListener("click", () => { padrao(); aplicar(); });
 
     const box = $("#tabelas");

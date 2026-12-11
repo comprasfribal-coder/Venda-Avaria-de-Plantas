@@ -88,14 +88,15 @@
   function enriquecer() {
     const mapa = {};
     D.base.forEach(b => {
-      if (norm(b["DIVISAO"]) !== DIV) return;
+      if (!norm(b["DIVISAO"]).includes("VAREJO")) return;   // aceita "VAREJO" e "1 - VAREJO"
       const cod = codigo(g(b, "SEQ PROD", "SEQ FML"));
       if (cod === SC) return;
       mapa[cod] = {
         desc: String(b["DESC"] || "").trim(),
         categoria: norm(b["CATEGORIA"]) || SCAT,
         grupo: norm(b["GRUPO"]) || SCAT,
-        subgrupo: norm(b["SUBGRUPO"]) || SCAT
+        subgrupo: norm(b["SUBGRUPO"]) || SCAT,
+        custo: num(b["CUSTO"]) > 0 ? num(b["CUSTO"]) : null   // custo unitário
       };
     });
     ["venda25", "venda26", "avaria"].forEach(k => D[k].forEach(r => {
@@ -104,6 +105,7 @@
         r.categoria = b.categoria; r.grupo = b.grupo; r.subgrupo = b.subgrupo;
         if (!r.descricao) r.descricao = b.desc;
       }
+      r.custoUn = b ? b.custo : null;
       // "SEM CADASTRO" não vira um produto só: separa pela descrição
       r.pkey = r.codigo === SC ? SC + "|" + r.descricao : r.codigo;
       r.plabel = (r.codigo === SC ? SC : r.codigo) + (r.descricao ? " — " + r.descricao : "");
