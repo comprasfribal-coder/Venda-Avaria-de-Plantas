@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Plantas — Venda × Avaria</title>
+<link rel="stylesheet" href="style.css" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="js/utils.js" defer></script>
+<script src="js/dados.js" defer></script>
+<script src="js/filtros.js" defer></script>
+<script src="js/export.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🌿</span>
+    <div><h1>Plantas — Venda &amp; Avaria</h1><p class="sub">Comparativo dia a dia entre dois períodos</p></div></div>
+  <div class="actions">
+    <button id="btnExcel" class="btn btn-green">Exportar Excel</button>
+    <button id="btnCSV" class="btn btn-light">Exportar CSV</button>
+  </div>
+</header>
+
+<section class="filters">
+  <div class="filter"><label for="fModo">Comparar</label>
+    <select id="fModo"><option value="periodo">Período × período (2026)</option><option value="ano">2025 × 2026</option></select></div>
+  <div class="filter f-per"><label for="fPaIni">Período 1: de</label><input id="fPaIni" type="date" /></div>
+  <div class="filter f-per"><label for="fPaFim">Período 1: até</label><input id="fPaFim" type="date" /></div>
+  <div class="filter f-per"><label for="fPbIni">Período 2: de</label><input id="fPbIni" type="date" /></div>
+  <div class="filter f-per"><label for="fPbFim">Período 2: até</label><input id="fPbFim" type="date" /></div>
+  <div class="filter f-ano"><label for="fAlinha">Comparar 2025 com</label>
+    <select id="fAlinha"><option value="data">A mesma data</option><option value="semana">O mesmo dia da semana</option></select></div>
+  <label class="check f-ano"><input id="fComum" type="checkbox" checked /> Só dias já vendidos em 2026</label>
+  <div class="filter"><label for="fCategoria">Categoria</label><select id="fCategoria"></select></div>
+  <div class="filter"><label for="fGrupo">Grupo</label><select id="fGrupo"></select></div>
+  <div class="filter"><label for="fSubgrupo">Subgrupo</label><select id="fSubgrupo"></select></div>
+  <div class="filter"><label for="fBusca">Produto</label><input id="fBusca" type="text" placeholder="Nome ou código" /></div>
+  <button id="btnLimpar" class="btn btn-gray">Limpar filtros</button>
+</section>
+<p id="periodo" class="periodo"></p>
+
+<section class="kpis">
+  <div class="kpi kpi-blue"><h3 id="kH1"></h3><p id="kV1">—</p><small id="kS1"></small></div>
+  <div class="kpi kpi-green"><h3 id="kH2"></h3><p id="kV2">—</p><small id="kS2"></small></div>
+  <div class="kpi kpi-red"><h3 id="kH3"></h3><p id="kV3">—</p><small id="kS3"></small></div>
+  <div class="kpi kpi-orange"><h3 id="kH4"></h3><p id="kV4">—</p><small id="kS4"></small></div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Dia a dia: venda (linhas) e avaria (barras)</h2>
+    <select id="metrica"><option value="valor">Em R$</option><option value="qtd">Em quantidade</option></select>
+  </div>
+  <div class="chart-box"><canvas id="chartDia"></canvas></div>
+</section>
+
+<div id="tabelas"></div>
+
+<div id="loading" class="loading">Carregando planilha…</div>
+<div id="erro" class="erro" hidden>
+  <p id="erroMsg"></p>
+  <label class="btn btn-gray">Escolher a planilha manualmente
+    <input id="fArquivo" type="file" accept=".xlsx,.xlsm,.xls" hidden /></label>
+</div>
+</body>
+</html>
