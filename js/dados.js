@@ -36,7 +36,11 @@
     D.base    = lerAba(wb, "BASE");
     D.venda25 = lerAba(wb, "VENDA 25").map(linhaVenda25).filter(l => l.data);
     D.venda26 = lerAba(wb, "VENDA 26").map(linhaVenda26).filter(l => l.data);
-    D.avaria  = lerAba(wb, "AVARIA").map(linhaAvaria).filter(l => l.data);
+    const a26 = lerAba(wb, "AVARIA 26");
+    D.avaria = [
+      ...lerAba(wb, "AVARIA 25").map(linhaAvaria25),
+      ...(a26.length ? a26 : lerAba(wb, "AVARIA")).map(linhaAvaria)   // aceita o nome antigo "AVARIA"
+    ].filter(l => l.data);
     enriquecer();
     $("#erro").hidden = true;
     $("#loading").classList.add("hidden");
@@ -76,6 +80,10 @@
   const linhaAvaria = (r) => base("avaria", 2026, r, g(r, "CODIGO PRODUTO", "CODIGO"),
     g(r, "PRODUTO", "DESCRICAO"), g(r, "QUANTIDADE PERDA"),
     g(r, "TOT PERDA LIQUIDO", "VLR TOT.PERDA PRECO ATUAL"));
+
+  // AVARIA 25: produto = "CODIGO C5", qtd = "QUANT.", valor = "TOTAL"
+  const linhaAvaria25 = (r) => base("avaria", 2025, r, g(r, "CODIGO C5"),
+    g(r, "DESCRICAO", "PRODUTO"), g(r, "QUANT."), g(r, "TOTAL"));
 
   function enriquecer() {
     const mapa = {};

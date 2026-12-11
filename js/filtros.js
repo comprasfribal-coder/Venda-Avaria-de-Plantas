@@ -122,7 +122,7 @@
     const dias = new Set(atual.map(r => ymd(r.ref))).size;
     $("#periodo").textContent = S.modo === "periodo"
       ? `Comparando ${S.nomes[0]} com ${S.nomes[1]}, dia 1 × dia 1 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`
-      : `Comparando 2025 com 2026 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`;
+      : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
   }
 
   /* ---------- KPIs ---------- */
