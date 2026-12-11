@@ -121,3 +121,5 @@ tfoot td{position:sticky; bottom:0; background:#eef3ec; font-weight:700; border-
 th.glu{box-shadow: inset 0 3px 0 #7c3aed;}
 td:nth-child(14){border-left:1px solid var(--line);}
 .kpi-purple{border-top-color:#7c3aed;}
+.kpi .kp span{white-space:nowrap; font-size:11.5px;}
+.kpi .kp b{font-size:18px;}
