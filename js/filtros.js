@@ -16,6 +16,8 @@
   const dm = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   const pd = (v) => { if (!v) return null; const [a, b, c] = v.split("-"); return new Date(+a, +b - 1, +c); };
   const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const dmy = (d) => `${dm(d)}/${d.getFullYear()}`;
+  const fmtDiaY = (d) => `${dmy(d)} (${SEM[d.getDay()]})`;
   const fmtDia = (d) => `${dm(d)} (${SEM[d.getDay()]})`;
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pc = (v) => (v > 0 ? "+" : "") + v.toFixed(1).replace(".", ",") + "%";
@@ -26,7 +28,7 @@
 
   const DIMS = {
     dia:       { nome: "Dia", k: r => ymd(r.ref),
-                 l: r => fmtDia(r.ref) + (S.modo === "periodo" ? " × " + dm(add(r.ref, -off)) : "") },
+                 l: r => S.modo === "periodo" ? fmtDiaY(add(r.ref, -off)) + " × " + fmtDiaY(r.ref) : fmtDia(r.ref) },
     mes:       { nome: "Mês", k: r => pad(r.ref.getMonth()), l: r => MESES[r.ref.getMonth()] },
     categoria: { nome: "Categoria", k: r => r.categoria, l: r => r.categoria },
     grupo:     { nome: "Grupo", k: r => r.grupo, l: r => r.grupo },
@@ -66,14 +68,13 @@
     const dentro = (d, p) => p[0] && p[1] && d >= p[0] && d <= p[1];
     if (S.modo === "periodo") {
       off = A[0] && B[0] ? Math.round((B[0] - A[0]) / 864e5) : 0;
-      S.nomes = [A[0] && A[1] ? `${dm(A[0])} a ${dm(A[1])}` : "P1", B[0] && B[1] ? `${dm(B[0])} a ${dm(B[1])}` : "P2"];
+      S.nomes = [A[0] && A[1] ? `${dmy(A[0])} a ${dmy(A[1])}` : "P1", B[0] && B[1] ? `${dmy(B[0])} a ${dmy(B[1])}` : "P2"];
     } else S.nomes = ["2025", "2026"];
 
     todas.forEach(r => {
       r.slot = null; r.ref = null;
       const d = r.data;
       if (S.modo === "periodo") {
-        if (r.ano !== 2026) return;
         if (dentro(d, A)) { r.slot = "1"; r.ref = add(d, off); }
         else if (dentro(d, B)) { r.slot = "2"; r.ref = d; }
       } else {
@@ -152,7 +153,7 @@
     if (charts.dia) charts.dia.destroy();
     charts.dia = new Chart($("#chartDia"), {
       type: "line",
-      data: { labels: dias.map(o => o.label.split(" ")[0]), datasets: ds },
+      data: { labels: dias.map(o => o.label.slice(0, 5)), datasets: ds },
       options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         plugins: { legend: { position: "bottom" }, tooltip: { callbacks: {
           title: (i) => dias[i[0].dataIndex].label,
@@ -180,7 +181,7 @@
   function head(id) {
     const c = TB[id], [n1, n2] = S.nomes;
     const th = (k, t, cls) => `<th data-k="${k}" class="${cls}${c.sort.k === k ? (c.sort.dir > 0 ? " asc" : " desc") : ""}">${t}</th>`;
-    $("#" + id + " thead").innerHTML = "<tr>" + th("label", DIMS[c.dim].nome, "") +
+    $("#" + id + " thead").innerHTML = "<tr>" + th("label", c.dim === "dia" && S.modo === "periodo" ? "Dia (período 1 × período 2)" : DIMS[c.dim].nome, "") +
       th("q1", "Qtd " + n1, "num g1") + th("v1", "R$ " + n1, "num g1") +
       th("q2", "Qtd " + n2, "num g2") + th("v2", "R$ " + n2, "num g2") +
       th("dv", "Dif. R$", "num") + th("dp", "Dif. %", "num") +
