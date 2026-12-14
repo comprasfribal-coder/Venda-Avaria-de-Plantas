@@ -35,7 +35,8 @@
     const wb = XLSX.read(buf, { type: "array" });
     D.base    = lerAba(wb, "BASE");
     D.venda25 = lerAba(wb, "VENDA 25").map(linhaVenda25).filter(l => l.data);
-    D.venda26 = lerAba(wb, "VENDA 26").map(linhaVenda26).filter(l => l.data);
+    const v26 = lerAba(wb, "VENDA 26");
+    D.venda26 = (v26.length ? v26 : lerAba(wb, "VENDA 2026")).map(linhaVenda26).filter(l => l.data);
     const a26 = lerAba(wb, "AVARIA 26");
     D.avaria = [
       ...lerAba(wb, "AVARIA 25").map(linhaAvaria25),
@@ -66,15 +67,16 @@
     return s.replace(/\.0+$/, "").toUpperCase();
   }
 
-  // lucro em R$: "VENDA_LIQUIDA" − "CUSTO_LIQUIDO"; senão "LUCRATIVIDADE VALOR" / "LUCRO_VALOR"; senão venda − "TOTAL_CUSTO"; senão margem × valor
+  // lucro em R$: usa "% MARK DOWN" (Venda 26) ou "MARKDOWN_PCT" (Venda 25) × valor
   const lucroDe = (r, valor) => {
+    const md = g(r, "% MARK DOWN", "MARKDOWN_PCT");
+    if (md !== "") return valor * num(md) / 100;
+    const lv = g(r, "LUCRATIVIDADE VALOR", "LUCRO_VALOR");
+    if (lv !== "") return num(lv);
     const vl = g(r, "VENDA_LIQUIDA"), cl = g(r, "CUSTO_LIQUIDO");
     if (vl !== "" && cl !== "") return num(vl) - num(cl);
-    const lv = g(r, "LUCRATIVIDADE VALOR", "LUCRO_VALOR"), tc = g(r, "TOTAL_CUSTO"), mg = g(r, "MARGEM_PCT", "MARGEM");
-    if (lv !== "") return num(lv);
-    if (tc !== "") return valor - num(tc);
-    if (mg !== "") return valor * num(mg) / 100;
-    return null;
+    const mg = g(r, "MARGEM_PCT", "MARGEM");
+    return mg !== "" ? valor * num(mg) / 100 : null;
   };
 
   const base = (origem, ano, r, cod, desc, qtd, valor) => {
