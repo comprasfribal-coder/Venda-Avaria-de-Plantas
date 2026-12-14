@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Plantas — Venda × Avaria</title>
-<link rel="stylesheet" href="style.css?v=10" />
+<link rel="stylesheet" href="style.css?v=11" />
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-<script src="js/utils.js?v=10" defer></script>
-<script src="js/dados.js?v=10" defer></script>
-<script src="js/filtros.js?v=10" defer></script>
-<script src="js/export.js?v=10" defer></script>
+<script src="js/utils.js?v=11" defer></script>
+<script src="js/dados.js?v=11" defer></script>
+<script src="js/filtros.js?v=11" defer></script>
+<script src="js/export.js?v=11" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -40,6 +40,19 @@
 </section>
 <p id="periodo" class="periodo"></p>
 
+<div id="blocoA" class="bloco bloco-a" hidden>
+  <div class="bloco-head">
+    <h2>❄ Consulta A <small>(congelada)</small></h2>
+    <span id="resumoA" class="resumo"></span>
+    <button id="btnDescongelar" class="btn btn-gray">Remover</button>
+  </div>
+  <section class="kpis" id="kpisA"></section>
+</div>
+
+<div class="bloco-head" id="headB">
+  <h2 id="tituloB">Consulta atual</h2>
+  <button id="btnCongelar" class="btn btn-green">❄ Congelar esta consulta para comparar</button>
+</div>
 <section class="kpis" id="kpis"></section>
 
 <section class="card">
