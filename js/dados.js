@@ -66,9 +66,11 @@
     return s.replace(/\.0+$/, "").toUpperCase();
   }
 
-  // lucro em R$: "LUCRATIVIDADE VALOR"; senão venda − "TOTAL_CUSTO"; senão "MARGEM" (%) × valor
+  // lucro em R$: "VENDA_LIQUIDA" − "CUSTO_LIQUIDO"; senão "LUCRATIVIDADE VALOR" / "LUCRO_VALOR"; senão venda − "TOTAL_CUSTO"; senão margem × valor
   const lucroDe = (r, valor) => {
-    const lv = g(r, "LUCRATIVIDADE VALOR"), tc = g(r, "TOTAL_CUSTO"), mg = g(r, "MARGEM");
+    const vl = g(r, "VENDA_LIQUIDA"), cl = g(r, "CUSTO_LIQUIDO");
+    if (vl !== "" && cl !== "") return num(vl) - num(cl);
+    const lv = g(r, "LUCRATIVIDADE VALOR", "LUCRO_VALOR"), tc = g(r, "TOTAL_CUSTO"), mg = g(r, "MARGEM_PCT", "MARGEM");
     if (lv !== "") return num(lv);
     if (tc !== "") return valor - num(tc);
     if (mg !== "") return valor * num(mg) / 100;
@@ -86,7 +88,7 @@
   };
 
   const linhaVenda25 = (r) => base("venda25", 2025, r, g(r, "COD C5"),
-    g(r, "DESCRICAO", "PRODUTO"), g(r, "QUANTIDADE"), g(r, "TOTAL_VENDA", "VALOR_TOTAL"));
+    g(r, "DESCRICAO", "PRODUTO"), g(r, "VENDA_QTD", "QUANTIDADE"), g(r, "VENDA_VALOR", "TOTAL_VENDA", "VALOR_TOTAL"));
   const linhaVenda26 = (r) => base("venda26", 2026, r, g(r, "CODIGO PRODUTO", "CODIGO"),
     g(r, "PRODUTO", "DESCRICAO"), g(r, "VENDA QUANTIDADE"), g(r, "VENDA VALOR"));
   const linhaAvaria = (r) => base("avaria", 2026, r, g(r, "CODIGO PRODUTO", "CODIGO"),
