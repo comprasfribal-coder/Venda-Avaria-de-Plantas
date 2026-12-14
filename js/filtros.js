@@ -140,7 +140,7 @@
     $("#periodo").textContent = S.modo === "periodo"
       ? `Comparando ${S.nomes[0]} com ${S.nomes[1]}, dia 1 × dia 1 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`
       : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
-    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade e margem vêm da planilha; ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem lucratividade informada (ex.: 2025) e fica fora desse cálculo.`;
+    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade e margem vêm da planilha; ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem lucratividade informada e fica fora desse cálculo.`;
   }
 
   /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */

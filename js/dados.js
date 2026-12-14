@@ -66,21 +66,27 @@
     return s.replace(/\.0+$/, "").toUpperCase();
   }
 
-  // lucro em R$: coluna "Lucratividade Valor"; se faltar, usa "MARGEM" (%) × valor
+  // lucro em R$: "LUCRATIVIDADE VALOR"; senão venda − "TOTAL_CUSTO"; senão "MARGEM" (%) × valor
   const lucroDe = (r, valor) => {
-    const lv = g(r, "LUCRATIVIDADE VALOR"), mg = g(r, "MARGEM");
-    return lv !== "" ? num(lv) : mg !== "" ? valor * num(mg) / 100 : null;
+    const lv = g(r, "LUCRATIVIDADE VALOR"), tc = g(r, "TOTAL_CUSTO"), mg = g(r, "MARGEM");
+    if (lv !== "") return num(lv);
+    if (tc !== "") return valor - num(tc);
+    if (mg !== "") return valor * num(mg) / 100;
+    return null;
   };
 
-  const base = (origem, ano, r, cod, desc, qtd, valor) => ({
-    origem, ano, data: parseDate(g(r, "DATA", "DIA")),
-    codigo: codigo(cod), descricao: String(desc).trim(),
-    quantidade: num(qtd), valor: num(valor), lucro: lucroDe(r, num(valor)),
-    categoria: SCAT, grupo: SCAT, subgrupo: SCAT
-  });
+  const base = (origem, ano, r, cod, desc, qtd, valor) => {
+    const v = num(valor);
+    return {
+      origem, ano, data: parseDate(g(r, "DATA", "DIA")),
+      codigo: codigo(cod), descricao: String(desc).trim(),
+      quantidade: num(qtd), valor: v, lucro: lucroDe(r, v),
+      categoria: SCAT, grupo: SCAT, subgrupo: SCAT
+    };
+  };
 
   const linhaVenda25 = (r) => base("venda25", 2025, r, g(r, "COD C5"),
-    g(r, "DESCRICAO", "PRODUTO"), g(r, "QUANTIDADE"), g(r, "VALOR_TOTAL"));
+    g(r, "DESCRICAO", "PRODUTO"), g(r, "QUANTIDADE"), g(r, "TOTAL_VENDA", "VALOR_TOTAL"));
   const linhaVenda26 = (r) => base("venda26", 2026, r, g(r, "CODIGO PRODUTO", "CODIGO"),
     g(r, "PRODUTO", "DESCRICAO"), g(r, "VENDA QUANTIDADE"), g(r, "VENDA VALOR"));
   const linhaAvaria = (r) => base("avaria", 2026, r, g(r, "CODIGO PRODUTO", "CODIGO"),
