@@ -7,7 +7,7 @@
     tblSub: { dim: "subgrupo", sub: "produto", sort: { k: null, dir: 1 } },
     tbl:    { dim: "dia",      sub: "produto", sort: { k: null, dir: 1 } }
   };
-  Object.assign(S, { metrica: "valor", modo: "periodo", nomes: ["1", "2"] });
+  Object.assign(S, { metrica: "valor", modo: "periodo", nomes: ["1", "2"], congelada: null });
 
   const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   const SEM = ["dom","seg","ter","qua","qui","sex","sáb"];
@@ -144,26 +144,36 @@
   }
 
   /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */
-  function kpis(t) {
-    const [n1, n2] = S.nomes;
+  const txtD = (d, pp) => `${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(pp ? 2 : 1).replace(".", ",")}${pp ? " p.p." : "%"}`;
+
+  // devolve o html dos cards e a variação (período 2 × período 1) de cada um.
+  // ref = variações da consulta congelada (ou null): aparece como linha extra de comparação
+  function cardsHtml(t, nomes, ref) {
+    const [n1, n2] = nomes, diffs = [];
     const card = (cls, titulo, a, b, fmt, ruim, pp) => {
-      let msg = "sem base no período 1", cor = "";
+      let msg = "sem base no período 1", cor = "", dd = null;
       if (a != null && b != null && (pp || a > 0)) {
         const d = pp ? b - a : ((b - a) / a) * 100;
-        if (Math.abs(d) < 0.005) msg = "igual ao período 1";
+        if (Math.abs(d) < 0.005) { msg = "igual ao período 1"; dd = 0; }
         else {
-          const txt = Math.abs(d).toFixed(pp ? 2 : 1).replace(".", ",") + (pp ? " p.p." : "%");
-          msg = `${d > 0 ? "▲" : "▼"} ${txt} ${d > 0 ? "a mais" : "a menos"} que o período 1`;
+          dd = d;
+          msg = `${txtD(d, pp)} ${d > 0 ? "a mais" : "a menos"} que o período 1`;
           cor = (d > 0) === ruim ? "var-neg" : "var-pos";
         }
+      }
+      const i = diffs.push(dd) - 1;
+      let cmp = "";
+      if (ref && ref[i] != null && dd != null) {
+        const x = ref[i];
+        cmp = `<small class="cmp">Consulta A: <b>${Math.abs(x) < 0.005 ? "igual" : txtD(x, pp)}</b></small>`;
       }
       return `<div class="kpi ${cls}"><h3>${titulo}</h3>
         <div class="kp p1"><span>${esc(n1)}</span><b>${fmt(a)}</b></div>
         <div class="kp p2"><span>${esc(n2)}</span><b>${fmt(b)}</b></div>
-        <small class="dif ${cor}">${msg}</small></div>`;
+        <small class="dif ${cor}">${msg}</small>${cmp}</div>`;
     };
     const un = (v) => fmtNum(v) + " un";
-    $("#kpis").innerHTML = [
+    const html = [
       card("kpi-green", "Venda em R$", t.v1, t.v2, fmtBRL, false),
       card("kpi-green", "Venda em quantidade", t.q1, t.q2, un, false),
       card("kpi-red", "Avaria em R$", t.va1, t.va2, fmtBRL, true),
@@ -172,7 +182,36 @@
       card("kpi-purple", "Lucratividade em R$", t.l1, t.l2, fmtBRL, false),
       card("kpi-purple", "Margem", t.m1, t.m2, pf, false, true)
     ].join("");
+    return { html, diffs };
   }
+
+  function kpis(t) {
+    $("#kpis").innerHTML = cardsHtml(t, S.nomes, S.congelada ? S.congelada.diffs : null).html;
+  }
+
+  // descreve a consulta (períodos + filtros) para o rótulo do bloco congelado
+  function resumoConsulta() {
+    const p = [S.nomes[0] + " × " + S.nomes[1]];
+    const rot = { categoria: "Categoria", grupo: "Grupo", subgrupo: "Subgrupo" };
+    Object.keys(rot).forEach(k => { if (S.sel[k].size) p.push(rot[k] + ": " + [...S.sel[k]].join(", ")); });
+    if (S.busca) p.push("Produto: " + S.busca);
+    return p.join(" · ");
+  }
+
+  function renderCongelada() {
+    const c = S.congelada;
+    $("#blocoA").hidden = !c;
+    $("#tituloB").textContent = c ? "Consulta B (atual)" : "Consulta atual";
+    $("#btnCongelar").textContent = c ? "❄ Substituir a congelada pela atual" : "❄ Congelar esta consulta para comparar";
+    if (c) { $("#kpisA").innerHTML = c.html; $("#resumoA").textContent = c.resumo; }
+  }
+
+  function congelar() {
+    const r = cardsHtml(total, S.nomes, null);
+    S.congelada = { html: r.html, diffs: r.diffs, resumo: resumoConsulta() };
+    renderCongelada(); kpis(total);
+  }
+  function descongelar() { S.congelada = null; renderCongelada(); kpis(total); }
 
   /* ---------- gráfico ---------- */
   function grafico(rows) {
@@ -293,6 +332,8 @@
     });
     document.addEventListener("click", e => $$(".ms details[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     $("#btnLimpar").addEventListener("click", () => { padrao(); aplicar(); });
+    $("#btnCongelar").addEventListener("click", congelar);
+    $("#btnDescongelar").addEventListener("click", descongelar);
 
     const box = $("#tabelas");
     box.addEventListener("change", e => {
