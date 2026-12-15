@@ -40,12 +40,14 @@
   };
 
   /* ---------- agregação ---------- */
-  const novo = (k, label) => ({ k, label, q1: 0, v1: 0, q2: 0, v2: 0, qa1: 0, va1: 0, qa2: 0, va2: 0, vc1: 0, ct1: 0, vc2: 0, ct2: 0, rows: [] });
+  const novo = (k, label) => ({ k, label, q1: 0, v1: 0, q2: 0, v2: 0, qa1: 0, va1: 0, qa2: 0, va2: 0, vc1: 0, ct1: 0, vc2: 0, ct2: 0, vcb1: 0, cb1: 0, vcb2: 0, cb2: 0, rows: [] });
   function somar(o, r) {
     const p = r.origem === "avaria" ? "a" : "";
     o["q" + p + r.slot] += r.quantidade; o["v" + p + r.slot] += r.valor;
     // lucratividade vem da planilha (só nas vendas que têm esse dado); ct = custo implícito = venda − lucro
     if (!p && r.lucro != null) { o["vc" + r.slot] += r.valor; o["ct" + r.slot] += r.valor - r.lucro; }
+    // Mark Down (%) = 1 - Custo Bruto / Venda Valor
+    if (!p && r.custoBruto != null) { o["vcb" + r.slot] += r.valor; o["cb" + r.slot] += r.custoBruto; }
   }
   function met(o) {
     o.dv = o.v2 - o.v1;
@@ -53,8 +55,8 @@
     o.pa1 = o.v1 > 0 ? (o.va1 / o.v1) * 100 : null;
     o.pa2 = o.v2 > 0 ? (o.va2 / o.v2) * 100 : null;
     o.l1 = o.vc1 - o.ct1; o.l2 = o.vc2 - o.ct2;
-    o.m1 = o.vc1 > 0 ? (o.l1 / o.vc1) * 100 : null;
-    o.m2 = o.vc2 > 0 ? (o.l2 / o.vc2) * 100 : null;
+    o.m1 = o.vcb1 > 0 ? (1 - o.cb1 / o.vcb1) * 100 : null;
+    o.m2 = o.vcb2 > 0 ? (1 - o.cb2 / o.vcb2) * 100 : null;
     return o;
   }
   function agrupar(rows, dim) {
@@ -140,7 +142,7 @@
     $("#periodo").textContent = S.modo === "periodo"
       ? `Comparando ${S.nomes[0]} com ${S.nomes[1]}, dia 1 × dia 1 (${dias} dias). Avaria pelo custo líquido (Tot Perda Liquido).`
       : `Comparando 2025 com 2026 (${dias} dias). Avaria 2025 pela coluna TOTAL; avaria 2026 pelo Tot Perda Liquido.`;
-    if (sem > vt * 0.0005) $("#periodo").textContent += ` Mark Down vem da planilha (% Mark Down / MARKDOWN_PCT); ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem Mark Down informado e fica fora desse cálculo.`;
+    if (sem > vt * 0.0005) $("#periodo").textContent += ` Lucratividade Valor vem da planilha (Lucratividade Valor / LUCRO_VALOR); ${(sem / vt * 100).toFixed(1).replace(".", ",")}% da venda está sem lucratividade informada e fica fora desse cálculo.`;
   }
 
   /* ---------- KPIs: um card por medida, período 1 em cima, período 2 embaixo ---------- */
@@ -179,7 +181,7 @@
       card("kpi-red", "Avaria em R$", t.va1, t.va2, fmtBRL, true),
       card("kpi-red", "Avaria em quantidade", t.qa1, t.qa2, un, true),
       card("kpi-orange", "Avaria sobre a venda", t.pa1, t.pa2, pf, true, true),
-      card("kpi-purple", "Mark Down em R$", t.l1, t.l2, fmtBRL, false),
+      card("kpi-purple", "Lucratividade Valor", t.l1, t.l2, fmtBRL, false),
       card("kpi-purple", "Mark Down (%)", t.m1, t.m2, pf, false, true)
     ].join("");
     return { html, diffs };
@@ -264,8 +266,8 @@
       th("qa1", "Qtd avaria " + n1, "num gav") + th("va1", "R$ avaria " + n1, "num gav") +
       th("qa2", "Qtd avaria " + n2, "num gav") + th("va2", "R$ avaria " + n2, "num gav") +
       th("pa1", "Avaria/venda " + n1, "num gav") + th("pa2", "Avaria/venda " + n2, "num gav") +
-      th("l1", "Mark Down R$ " + n1, "num glu") + th("m1", "Mark Down % " + n1, "num glu") +
-      th("l2", "Mark Down R$ " + n2, "num glu") + th("m2", "Mark Down % " + n2, "num glu") + "</tr>";
+      th("l1", "Lucratividade Valor " + n1, "num glu") + th("m1", "Mark Down % " + n1, "num glu") +
+      th("l2", "Lucratividade Valor " + n2, "num glu") + th("m2", "Mark Down % " + n2, "num glu") + "</tr>";
   }
 
   const zero = (v, fn) => v ? fn(v) : '<span class="zero">–</span>';

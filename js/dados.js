@@ -67,10 +67,8 @@
     return s.replace(/\.0+$/, "").toUpperCase();
   }
 
-  // lucro em R$: usa "% MARK DOWN" (Venda 26) ou "MARKDOWN_PCT" (Venda 25) × valor
+  // lucro em R$: usa "LUCRATIVIDADE VALOR" (Venda 26) ou "LUCRO_VALOR" (Venda 25)
   const lucroDe = (r, valor) => {
-    const md = g(r, "% MARK DOWN", "MARKDOWN_PCT");
-    if (md !== "") return valor * num(md) / 100;
     const lv = g(r, "LUCRATIVIDADE VALOR", "LUCRO_VALOR");
     if (lv !== "") return num(lv);
     const vl = g(r, "VENDA_LIQUIDA"), cl = g(r, "CUSTO_LIQUIDO");
@@ -79,12 +77,19 @@
     return mg !== "" ? valor * num(mg) / 100 : null;
   };
 
+  const custoBrutoDe = (r) => {
+    const cb = g(r, "CUSTO BRUTO", "CUSTO_BRUTO");
+    return cb !== "" ? num(cb) : null;
+  };
+
   const base = (origem, ano, r, cod, desc, qtd, valor) => {
     const v = num(valor);
     return {
       origem, ano, data: parseDate(g(r, "DATA", "DIA")),
       codigo: codigo(cod), descricao: String(desc).trim(),
-      quantidade: num(qtd), valor: v, lucro: lucroDe(r, v),
+      quantidade: num(qtd), valor: v,
+      lucro: origem === "avaria" ? null : lucroDe(r, v),
+      custoBruto: origem === "avaria" ? null : custoBrutoDe(r),
       categoria: SCAT, grupo: SCAT, subgrupo: SCAT
     };
   };
